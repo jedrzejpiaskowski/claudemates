@@ -1,0 +1,30 @@
+# Claudemates: starts the next ready task when there is free capacity (dev.max_parallel).
+# Started by the router and other Claudemates workflows. You can also run it manually.
+name: "Claudemates: scheduler"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: ai-team-scheduler
+  cancel-in-progress: false
+
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .ai-team
+      - name: Pick next task
+        run: bash .ai-team/scripts/schedule.sh

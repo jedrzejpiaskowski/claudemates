@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Product Owner result",
+  "description": "Written by the Product Owner agent. scripts/apply-backlog.sh turns it into GitHub issues and comments.",
+  "type": "object",
+  "required": ["status", "summary"],
+  "properties": {
+    "status": {
+      "enum": ["planned", "needs_input"],
+      "description": "needs_input = you cannot plan without answers; planned = the backlog below is complete."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Markdown. Your understanding of the requirement in 2-6 sentences, including assumptions you made."
+    },
+    "questions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Only when status is needs_input. Max 5 blocking questions, each with your proposed default answer."
+    },
+    "tasks": {
+      "type": "array",
+      "description": "Only when status is planned. In execution order. Each task fits in one pull request.",
+      "items": {
+        "type": "object",
+        "required": ["key", "title", "description", "acceptance_criteria"],
+        "properties": {
+          "key": { "type": "string", "description": "Short unique id within this result, e.g. T1." },
+          "title": { "type": "string", "description": "Imperative, max 70 characters." },
+          "type": { "enum": ["feature", "bug", "chore", "setup", "docs"] },
+          "description": { "type": "string", "description": "Markdown: what and why, relevant files, technical notes." },
+          "acceptance_criteria": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Observable, testable statements."
+          },
+          "depends_on": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Keys of earlier tasks in this result, or existing issue numbers like \"#12\"."
+          },
+          "existing_issue": {
+            "type": "integer",
+            "description": "Only in revise mode: number of an existing proposed/ready task to update instead of creating a new one."
+          }
+        }
+      }
+    },
+    "close_issues": {
+      "type": "array",
+      "items": { "type": "integer" },
+      "description": "Only in revise mode: proposed/ready tasks that are no longer needed."
+    },
+    "notes_for_user": {
+      "type": "string",
+      "description": "Markdown. Risks, out-of-scope items, suggestions (e.g. enabling preview deployments)."
+    }
+  }
+}

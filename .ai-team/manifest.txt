@@ -1,0 +1,40 @@
+# Files installed by install.sh into a project.
+#   managed <path>   owned by Claudemates: created on install, replaced by `install.sh --update`
+#   seed    <path>   owned by the project: created once, never overwritten
+#   claude  <path>   CLAUDE.md: created if missing, otherwise the team-rules import is appended
+# A path ending in "/" is a directory (copied recursively).
+
+managed .ai-team/scripts/
+managed .ai-team/schemas/
+managed .ai-team/labels.tsv
+managed .ai-team/team-rules.md
+managed .ai-team/.gitignore
+managed .ai-team/.gitattributes
+managed .ai-team/manifest.txt
+managed .ai-team/VERSION
+managed .claude/agents/product-owner.md
+managed .claude/agents/developer.md
+managed .claude/agents/reviewer.md
+managed .claude/commands/requirement.md
+managed .claude/commands/backlog.md
+managed .claude/commands/implement.md
+managed .claude/commands/fix.md
+managed .claude/commands/review.md
+managed .claude/commands/status.md
+managed .claude/commands/setup-deploy.md
+managed .github/workflows/ai-router.yml
+managed .github/workflows/ai-scheduler.yml
+managed .github/workflows/ai-po.yml
+managed .github/workflows/ai-dev.yml
+managed .github/workflows/ai-fix.yml
+managed .github/workflows/ai-review.yml
+managed .github/workflows/ai-preview.yml
+managed .github/ISSUE_TEMPLATE/ai-requirement.yml
+managed .github/ISSUE_TEMPLATE/ai-task.yml
+managed docs/ai-team/
+
+seed .ai-team/config.yml
+seed .claude/settings.json
+seed .github/actions/ai-team-toolchain/action.yml
+
+claude CLAUDE.md

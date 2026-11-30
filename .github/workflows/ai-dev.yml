@@ -1,0 +1,63 @@
+# Claudemates: the Developer agent implements one task and opens a pull request.
+# Security: scripts run from a copy taken before the agent starts, and the agent step gets no GitHub token.
+name: "Claudemates: Developer"
+run-name: "Developer: task #${{ inputs.issue }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Task issue number
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: ai-team-task-${{ inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  implement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ISSUE: ${{ inputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use trusted Claudemates scripts
+        run: cp -r .ai-team/scripts "$RUNNER_TEMP/ai-team" && echo "AI=$RUNNER_TEMP/ai-team" >> "$GITHUB_ENV"
+
+      # Customize in .github/actions/ai-team-toolchain/action.yml (never overwritten by updates).
+      - name: Project toolchain
+        uses: ./.github/actions/ai-team-toolchain
+
+      - name: Prepare branch and context
+        id: prep
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+        run: bash "$AI/start-task.sh" "$ISSUE"
+
+      - name: Developer agent
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: bash "$AI/run-agent.sh" dev implement "${{ steps.prep.outputs.context }}"
+
+      - name: Commit, push and open pull request
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+          AI_TEAM_HAS_PAT: ${{ secrets.AI_TEAM_TOKEN != '' }}
+        run: bash "$AI/finish-task.sh" "$ISSUE" .ai-team/out/dev-result.json
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+        run: bash "$AI/report-failure.sh" "$ISSUE" dev

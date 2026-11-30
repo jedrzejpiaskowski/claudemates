@@ -1,0 +1,30 @@
+# Claudemates: project toolchain for the Developer agent in GitHub Actions.
+#
+# This file is yours: the installer creates it once and never overwrites it.
+# ubuntu-latest already includes Node.js, Python, Java, Go, .NET, Docker and more
+# (https://github.com/actions/runner-images). Add steps only if your project needs
+# specific versions or extra tools. Agents are not allowed to change this file.
+name: Claudemates toolchain
+description: Installs what the Developer agent needs to build and test this project.
+
+runs:
+  using: composite
+  steps:
+    - name: Toolchain info
+      shell: bash
+      run: echo "Using the default ubuntu-latest toolchain. Edit .github/actions/ai-team-toolchain/action.yml to customize."
+
+    # Examples — uncomment what you need:
+    #
+    # - uses: actions/setup-node@v4
+    #   with:
+    #     node-version: 22
+    #     cache: npm
+    #
+    # - uses: actions/setup-python@v5
+    #   with:
+    #     python-version: "3.12"
+    #
+    # - uses: pnpm/action-setup@v4
+    #   with:
+    #     version: 9

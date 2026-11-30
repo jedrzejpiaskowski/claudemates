@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Fake GitHub CLI for tests. Logs every call to $GH_LOG and answers from fixtures in $STUB_DIR.
+#   STUB_COLLABORATORS  space-separated logins with write access
+set -euo pipefail
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) jq() { command jq --binary "$@"; } ;; esac
+
+printf 'gh' >>"$GH_LOG"; printf ' %q' "$@" >>"$GH_LOG"; printf '\n' >>"$GH_LOG"
+
+# Keep copies of bodies sent from files (they are temp files that get deleted).
+prev=""
+for arg in "$@"; do
+  if [[ "$prev" == "--body-file" ]]; then cat "$arg" >>"$STUB_DIR/bodies.log"; fi
+  if [[ "$arg" == body=@* ]]; then cat "${arg#body=@}" >>"$STUB_DIR/bodies.log"; fi
+  prev="$arg"
+done
+
+jq_filter=""
+args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --jq | -q) jq_filter="$2"; shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+set -- "${args[@]}"
+
+respond() {
+  if [[ -n "$jq_filter" ]]; then jq -r "$jq_filter"; else cat; fi
+}
+fixture() {
+  if [[ -f "$STUB_DIR/$1" ]]; then cat "$STUB_DIR/$1"; else printf '%s' "$2"; fi
+}
+next_number() {
+  local n
+  n="$(cat "$STUB_DIR/.counter" 2>/dev/null || echo 100)"
+  echo $((n + 1)) >"$STUB_DIR/.counter"
+  echo "$n"
+}
+
+cmd="$1 ${2:-}"
+case "$cmd" in
+  "api "*)
+    shift
+    method="GET"; path=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -X) method="$2"; shift 2 ;;
+        -f | -F | --input | -H) [[ "$method" == "GET" ]] && method="POST"; shift 2 ;;
+        --paginate) shift ;;
+        *) [[ -z "$path" ]] && path="$1"; shift ;;
+      esac
+    done
+    path="${path#repos/o/r/}"
+    case "$method $path" in
+      "GET collaborators/"*/permission)
+        login="${path#collaborators/}"; login="${login%/permission}"
+        if [[ " ${STUB_COLLABORATORS:-} " == *" $login "* ]]; then echo '{"permission":"write"}'; else echo '{"permission":"read"}'; fi | respond ;;
+      GET\ issues/*/comments) fixture "comments-$(cut -d/ -f2 <<<"$path").json" '[]' | respond ;;
+      GET\ issues/*) fixture "issue-${path#issues/}.json" '{}' | respond ;;
+      POST\ */reviews) echo '{"id":777}' | respond ;;
+      POST\ */comments) echo '{"id":999}' | respond ;;
+      GET\ pulls/*) echo '[]' | respond ;;
+      *) echo '{}' | respond ;;
+    esac
+    ;;
+  "issue list")
+    if [[ " ${args[*]} " == *" ai:requirement "* ]]; then fixture requirements.json '[]'; else fixture tasks.json '[]'; fi | respond ;;
+  "issue create") echo "https://github.com/o/r/issues/$(next_number)" ;;
+  "issue edit" | "issue close" | "label create" | "workflow run" | "pr edit") : ;;
+  "issue view") fixture "issue-$3.json" '{}' | respond ;;
+  "pr view") fixture "pr-$3.json" '{}' | respond ;;
+  "pr list") echo '[]' | respond ;;
+  "pr create") echo "https://github.com/o/r/pull/50" ;;
+  "repo view") echo '{"nameWithOwner":"o/r"}' | respond ;;
+  *) echo "gh stub: unhandled: $*" >&2; exit 1 ;;
+esac

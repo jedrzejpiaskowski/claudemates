@@ -1,0 +1,82 @@
+# Claudemates: the Developer agent addresses feedback on an existing pull request.
+# Security: scripts run from the base branch copy, and the agent step gets no GitHub token.
+name: "Claudemates: Developer fix"
+run-name: "Developer fix: PR #${{ inputs.pr }} (${{ inputs.source }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+      source:
+        description: "Who asked for the fix: user | reviewer"
+        required: false
+        default: user
+      feedback:
+        description: "comment:<id> or review:<id> (empty = all open feedback)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: ai-team-pr-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PR: ${{ inputs.pr }}
+      SOURCE: ${{ inputs.source }}
+      FEEDBACK: ${{ inputs.feedback }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use trusted Claudemates scripts
+        run: cp -r .ai-team/scripts "$RUNNER_TEMP/ai-team" && echo "AI=$RUNNER_TEMP/ai-team" >> "$GITHUB_ENV"
+
+      # Customize in .github/actions/ai-team-toolchain/action.yml (never overwritten by updates).
+      - name: Project toolchain
+        uses: ./.github/actions/ai-team-toolchain
+
+      - name: Check out PR branch and collect context
+        id: prep
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+        run: |
+          source "$AI/lib/common.sh"
+          setup_git_identity
+          branch="$(gh pr view "$PR" --json headRefName -q .headRefName)"
+          git checkout -q -B "$branch" "origin/$branch"
+          task="$(task_number_from_branch "$branch")"
+          if [ -n "$task" ]; then
+            task_status "$task" "🔁 The Developer is addressing feedback on #$PR. Logs: $(run_url)"
+          fi
+          echo "context=$(bash "$AI/build-context.sh" fix "$PR" "$FEEDBACK")" >> "$GITHUB_OUTPUT"
+
+      - name: Developer agent (fix)
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: bash "$AI/run-agent.sh" dev fix "${{ steps.prep.outputs.context }}"
+
+      - name: Commit, push and report
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+          AI_TEAM_HAS_PAT: ${{ secrets.AI_TEAM_TOKEN != '' }}
+        run: bash "$AI/finish-fix.sh" "$PR" .ai-team/out/dev-result.json "$SOURCE"
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+        run: bash "$AI/report-failure.sh" "$PR" fix

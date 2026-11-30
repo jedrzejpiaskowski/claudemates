@@ -1,0 +1,39 @@
+name: "🧭 Requirement (Claudemates)"
+description: Describe what you want. The Product Owner agent turns it into tasks for the Developer agent.
+title: "[Requirement] "
+labels: ["ai:requirement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write it like you would explain it to a teammate. The Product Owner agent will ask if something is unclear.
+        After you submit, watch this issue: the agent replies with questions or a proposed backlog.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be possible after this is done, and for whom?
+      placeholder: Visitors can sign up with email and password and see their dashboard.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Behavior, screens, rules, examples, links. Bullet points are fine.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How will you know it works? (optional)
+      description: Checks you will do before approving. The Product Owner turns them into acceptance criteria.
+    validations:
+      required: false
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and out of scope (optional)
+      description: Technologies to use or avoid, deadlines, things NOT to do now.
+    validations:
+      required: false

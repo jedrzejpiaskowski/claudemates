@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reviewer result",
+  "description": "Written by the Reviewer agent. scripts/post-review.sh posts it as a pull request review.",
+  "type": "object",
+  "required": ["verdict", "summary"],
+  "properties": {
+    "verdict": {
+      "enum": ["approve", "request_changes"],
+      "description": "request_changes only for: unmet acceptance criteria, bugs, missing/failing tests, security problems. Style preferences never block."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Markdown, 2-5 sentences, written for the user who will merge."
+    },
+    "risk": {
+      "enum": ["low", "medium", "high"],
+      "description": "Risk of merging as-is."
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["criterion", "met"],
+        "properties": {
+          "criterion": { "type": "string" },
+          "met": { "type": "boolean" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "comments": {
+      "type": "array",
+      "description": "Max 10. Each must point at a line that is part of the diff (new-file line numbers).",
+      "items": {
+        "type": "object",
+        "required": ["path", "line", "body"],
+        "properties": {
+          "path": { "type": "string" },
+          "line": { "type": "integer" },
+          "severity": { "enum": ["blocking", "suggestion"] },
+          "body": { "type": "string" }
+        }
+      }
+    },
+    "manual_checks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Short steps the user can do to verify the change (e.g. on the preview deployment)."
+    }
+  }
+}

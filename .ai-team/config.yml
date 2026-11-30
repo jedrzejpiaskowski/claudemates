@@ -1,0 +1,69 @@
+# Claudemates configuration.
+# Format rules (read by scripts/lib/config.sh, a tiny YAML reader):
+#   - 2-space indentation, "key: value" pairs, max 3 levels deep
+#   - scalar values only (strings, numbers, true/false); no lists, no multi-line values
+#   - quote strings that contain ":" or "#"
+
+project:
+  # One or two sentences that tell the agents what this project is.
+  description: ""
+  # generic | web  (web enables the preview-deployment task suggestion)
+  type: generic
+  # Branch that agents branch off and open pull requests against.
+  base_branch: main
+
+# Shell commands the Developer agent must run. Leave empty and the agent will
+# detect them from the repository and suggest values in its report.
+commands:
+  setup: ""
+  build: ""
+  test: ""
+  lint: ""
+
+backlog:
+  # true  = PO proposes tasks, you approve them with /approve before any code is written
+  # false = tasks go straight to the development queue
+  require_approval: true
+  max_tasks_per_requirement: 10
+
+dev:
+  # How many tasks may be in progress or in review at the same time.
+  max_parallel: 1
+  max_turns: 80
+
+review:
+  # true  = the Reviewer agent reviews every agent pull request before you do
+  # false = pull requests go straight to you
+  enabled: true
+  # When the Reviewer requests changes, send the PR back to the Developer automatically
+  # (at most max_auto_fixes times per PR) before it reaches you.
+  auto_fix: true
+  max_auto_fixes: 2
+  max_turns: 40
+
+po:
+  max_turns: 40
+
+deploy:
+  preview:
+    # Web apps only. Deploys every agent pull request and posts a preview link.
+    enabled: false
+    # vercel (implemented). See docs/ai-team/preview-deployments.md
+    provider: vercel
+    vercel_cli_version: latest
+
+reports:
+  # Language of issues, task descriptions and reports written by agents.
+  # Code, commit messages and code comments are always in English.
+  language: English
+
+ci:
+  # true  = agents run in GitHub Actions and trigger each other automatically
+  # false = local-only mode: nothing is dispatched, you run /backlog, /implement, /review yourself
+  enabled: true
+
+claude:
+  # Empty = Claude Code default model. Example: claude-opus-5-5
+  model: ""
+  # npm version of @anthropic-ai/claude-code used in CI.
+  cli_version: latest

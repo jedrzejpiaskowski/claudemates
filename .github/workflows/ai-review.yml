@@ -1,0 +1,79 @@
+# Claudemates: the Reviewer agent reviews an agent pull request before the user does.
+# Skipped when review.enabled is false (unless started with /review).
+# Security: scripts run from the base branch copy, and the agent step gets no GitHub token.
+name: "Claudemates: Reviewer"
+run-name: "Reviewer: PR #${{ inputs.pr }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+      force:
+        description: Review even when review.enabled is false
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: ai-team-pr-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PR: ${{ inputs.pr }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use trusted Claudemates scripts
+        run: cp -r .ai-team/scripts "$RUNNER_TEMP/ai-team" && echo "AI=$RUNNER_TEMP/ai-team" >> "$GITHUB_ENV"
+
+      - name: Check out PR branch and collect context
+        id: prep
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          source "$AI/lib/common.sh"
+          if ! cfg_true review.enabled true && [ "$FORCE" != "true" ]; then
+            bash "$AI/mark-awaiting.sh" "$PR"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          branch="$(gh pr view "$PR" --json headRefName -q .headRefName)"
+          git checkout -q -B "$branch" "origin/$branch"
+          task="$(task_number_from_branch "$branch")"
+          if [ -n "$task" ]; then
+            task_status "$task" "🔍 The Reviewer agent is reviewing #$PR. Logs: $(run_url)"
+          fi
+          echo "context=$(bash "$AI/build-context.sh" review "$PR")" >> "$GITHUB_OUTPUT"
+
+      - name: Reviewer agent
+        if: steps.prep.outputs.skip != 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: bash "$AI/run-agent.sh" review review "${{ steps.prep.outputs.context }}"
+
+      - name: Post review
+        if: steps.prep.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+        run: bash "$AI/post-review.sh" "$PR" .ai-team/out/review-result.json
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+        run: bash "$AI/report-failure.sh" "$PR" review

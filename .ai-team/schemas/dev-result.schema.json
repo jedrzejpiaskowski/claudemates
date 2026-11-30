@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Developer result",
+  "description": "Written by the Developer agent. scripts/finish-task.sh (implement mode) or scripts/finish-fix.sh (fix mode) commits, pushes and reports it.",
+  "type": "object",
+  "required": ["status", "summary"],
+  "properties": {
+    "status": {
+      "enum": ["done", "blocked"],
+      "description": "blocked = you cannot finish without the user's input; explain in questions."
+    },
+    "pr_title": {
+      "type": "string",
+      "description": "Implement mode. Conventional Commits style, e.g. \"feat: add login form\". Max 70 characters."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Markdown. What you did and why, 2-6 sentences, written for a non-technical reader first."
+    },
+    "changes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Notable changes, one line each, e.g. \"`src/auth.ts`: add token refresh\"."
+    },
+    "tests": {
+      "type": "object",
+      "properties": {
+        "commands": { "type": "array", "items": { "type": "string" } },
+        "passed": { "type": "boolean" },
+        "details": { "type": "string", "description": "Short result, or the failure output tail." }
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "description": "Implement mode. One entry per acceptance criterion of the task.",
+      "items": {
+        "type": "object",
+        "required": ["criterion", "met"],
+        "properties": {
+          "criterion": { "type": "string" },
+          "met": { "type": "boolean" },
+          "evidence": { "type": "string", "description": "Test name, file, or how to verify manually." }
+        }
+      }
+    },
+    "addressed": {
+      "type": "array",
+      "description": "Fix mode. One entry per feedback item.",
+      "items": {
+        "type": "object",
+        "required": ["feedback", "resolution"],
+        "properties": {
+          "feedback": { "type": "string" },
+          "resolution": { "type": "string", "description": "What you changed, or why you did not change it." }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Only when status is blocked."
+    },
+    "suggested_config": {
+      "type": "object",
+      "description": "Commands you detected when .ai-team/config.yml has empty commands.",
+      "properties": {
+        "setup": { "type": "string" },
+        "build": { "type": "string" },
+        "test": { "type": "string" },
+        "lint": { "type": "string" }
+      }
+    },
+    "notes_for_user": {
+      "type": "string",
+      "description": "Markdown. Anything the user must know or decide: trade-offs, follow-ups, manual steps."
+    }
+  }
+}

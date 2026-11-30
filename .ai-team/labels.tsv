@@ -1,0 +1,13 @@
+ai:requirement	5319e7	Claudemates: a requirement for the Product Owner agent
+ai:analyzing	c5def5	Claudemates: the Product Owner is analyzing this requirement
+ai:needs-input	d93f0b	Claudemates: an agent is waiting for your answer in the comments
+ai:planned	0e8a16	Claudemates: the backlog for this requirement is planned
+ai:done	0e8a16	Claudemates: all tasks of this requirement are merged
+ai:task	1d76db	Claudemates: a task for the Developer agent
+ai:proposed	fbca04	Claudemates: proposed by the Product Owner, waiting for /approve
+ai:ready	0e8a16	Claudemates: approved and queued for development
+ai:in-progress	1d76db	Claudemates: the Developer agent is working on this
+ai:in-review	5319e7	Claudemates: a pull request is open for this task
+ai:awaiting-approval	b60205	Claudemates: pull request is ready for your review
+ai:on-hold	cccccc	Claudemates: paused; comment /retry to queue it again
+ai:failed	b60205	Claudemates: an agent run failed; see the comment and use /retry

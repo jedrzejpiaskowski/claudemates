@@ -1,0 +1,57 @@
+# Claudemates: optional preview deployment of an agent pull request (web apps).
+# Enabled with deploy.preview.enabled in .ai-team/config.yml. See docs/ai-team/preview-deployments.md.
+name: "Claudemates: preview deployment"
+run-name: "Preview: PR #${{ inputs.pr }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: ai-team-preview-${{ inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.AI_TEAM_TOKEN || github.token }}
+      PR: ${{ inputs.pr }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use trusted Claudemates scripts
+        run: cp -r .ai-team/scripts "$RUNNER_TEMP/ai-team" && echo "AI=$RUNNER_TEMP/ai-team" >> "$GITHUB_ENV"
+
+      - name: Check out PR branch
+        run: |
+          branch="$(gh pr view "$PR" --json headRefName -q .headRefName)"
+          git checkout -q -B "$branch" "origin/$branch"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Deploy preview
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: bash "$AI/preview-deploy.sh" "$PR"
+
+      - name: Continue (review or hand over)
+        if: always()
+        run: bash "$AI/after-push.sh" "$PR" --after-preview
