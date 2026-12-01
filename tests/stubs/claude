@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 # Fake Claude Code CLI for tests: logs its arguments to $CLAUDE_LOG and prints a result.
 printf 'claude' >>"$CLAUDE_LOG"; printf ' %q' "$@" >>"$CLAUDE_LOG"; printf '\n' >>"$CLAUDE_LOG"
+env | grep -E '^(GH_TOKEN|GITHUB_TOKEN|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN)=' | sed 's/=.*/=<set>/' >>"$CLAUDE_LOG" || true
 echo '{"type":"result","subtype":"success","num_turns":3,"result":"ok","usage":{"input_tokens":10,"output_tokens":5}}'

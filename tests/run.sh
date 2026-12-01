@@ -249,12 +249,15 @@ run_agent() {
   # run_agent <role> <mode> [config-file]
   export CLAUDE_LOG="$STUB_DIR/claude.log"; : >"$CLAUDE_LOG"
   export AI_TEAM_CONFIG="${3:-$ROOT/.ai-team/config.yml}"
-  CLAUDE_CODE_OAUTH_TOKEN=test GH_TOKEN=secret bash "$S/run-agent.sh" "$1" "$2" ctx.md 2>/dev/null
+  CLAUDE_CODE_OAUTH_TOKEN=test GH_TOKEN=secret ANTHROPIC_API_KEY=paid \
+    bash "$S/run-agent.sh" "$1" "$2" ctx.md 2>/dev/null
 }
 
 setup model-default-config
 run_agent dev implement
 grep -q -- '--model sonnet' "$CLAUDE_LOG" && ok "shipped config: Developer uses sonnet" || fail "shipped config: Developer uses sonnet"
+grep -q 'ANTHROPIC_API_KEY=' "$CLAUDE_LOG" && fail "API key hidden from the agent (subscription only)" || ok "API key hidden from the agent (subscription only)"
+grep -q 'GH_TOKEN=' "$CLAUDE_LOG" && fail "GitHub token hidden from the agent" || ok "GitHub token hidden from the agent"
 
 setup model-per-role
 printf 'po:\n  model: opus\ndev:\n  model: ""\nclaude:\n  model: haiku\n' >"$STUB_DIR/c.yml"

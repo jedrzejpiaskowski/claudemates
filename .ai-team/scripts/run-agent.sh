@@ -62,7 +62,10 @@ log "running $agent ($mode) with model: ${model:-Claude Code default}, max turns
 
 run_log="$AI_TEAM_OUT/$role-run.json"
 set +e
-env -u GH_TOKEN -u GITHUB_TOKEN -u AI_TEAM_TOKEN claude "${args[@]}" >"$run_log"
+# No GitHub tokens for the agent. No API keys either: Claude Code would prefer them over the
+# subscription token and bill API usage separately.
+env -u GH_TOKEN -u GITHUB_TOKEN -u AI_TEAM_TOKEN -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN \
+  claude "${args[@]}" >"$run_log"
 code=$?
 set -e
 
