@@ -51,7 +51,8 @@ confirm() {
 command -v git >/dev/null || die "git is required"
 target="$(cd "$target" && pwd)"
 git -C "$target" rev-parse --show-toplevel >/dev/null 2>&1 || die "$target is not a git repository (run 'git init' first)"
-target="$(git -C "$target" rev-parse --show-toplevel)"
+# cd + pwd normalizes the path format (git on Windows prints C:/..., bash uses /c/...).
+target="$(cd "$(git -C "$target" rev-parse --show-toplevel)" && pwd)"
 
 # ------------------------------------------------------------------ 2. source
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
