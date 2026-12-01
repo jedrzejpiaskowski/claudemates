@@ -39,6 +39,7 @@ case "$role" in
   dev)
     set_state "$number" ai:failed "${TASK_STATES[@]}"
     task_status "$number" "⚠️ The Developer run failed. Comment \`/retry\` after fixing the cause."
+    refresh_progress "$number"
     ;;
   fix | review)
     bash "$(dirname "$0")/mark-awaiting.sh" "$number" "⚠️ The $who run failed, so this pull request comes to you as it is. Comment \`/retry\` to run it again."

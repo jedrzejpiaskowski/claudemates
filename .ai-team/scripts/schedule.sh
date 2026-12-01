@@ -44,6 +44,7 @@ while [[ "$active" -lt "$max" ]] && [[ -n "$ready" ]]; do
   set_state "$picked" ai:in-progress ai:ready
   if dispatch ai-dev.yml "issue=$picked"; then
     task_status "$picked" "🔧 Queued for the Developer agent."
+    refresh_progress "$picked"
     active=$((active + 1))
   else
     set_state "$picked" ai:ready ai:in-progress

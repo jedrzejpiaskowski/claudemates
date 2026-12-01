@@ -171,6 +171,16 @@ link_sub_issue() {
     || warn "could not link #$child as a sub-issue of #$parent (feature unavailable?)"
 }
 
+refresh_progress() {
+  # refresh_progress <task-number>  -> updates the progress comment of the task's requirement.
+  # Best effort: a failed refresh never breaks the calling step.
+  local parent
+  parent="$(marker_value "$(issue_json "$1" | jq -r '.body // ""')" parent)"
+  [[ -n "$parent" ]] || return 0
+  bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/update-progress.sh" "$parent" \
+    || warn "could not refresh progress of #$parent"
+}
+
 task_number_from_branch() {
   # ai/<number>-slug -> number
   sed -n 's#^ai/\([0-9][0-9]*\).*#\1#p' <<<"$1"

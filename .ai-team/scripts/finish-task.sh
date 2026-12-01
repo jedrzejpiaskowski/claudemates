@@ -45,6 +45,7 @@ if [[ "$status" == "blocked" || "$ahead" -eq 0 ]]; then
   comment "$task" "$tmp" >/dev/null
   set_state "$task" ai:needs-input "${TASK_STATES[@]}"
   task_status "$task" "❓ Waiting for your answer (see the comment below)."
+  refresh_progress "$task"
   dispatch ai-scheduler.yml || true
   exit 0
 fi
@@ -114,5 +115,6 @@ fi
 
 set_state "$task" ai:in-review "${TASK_STATES[@]}"
 task_status "$task" "👀 Pull request #$pr is open and being checked."
+refresh_progress "$task"
 log "task #$task -> PR #$pr"
 bash "$(dirname "$0")/after-push.sh" "$pr"

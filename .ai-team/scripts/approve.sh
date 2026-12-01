@@ -40,4 +40,5 @@ if [[ ${#approved[@]} -eq 0 ]]; then
 fi
 
 comment_text "$number" "👍 Approved ${approved[*]}. They are queued for the Developer agent (one task at a time by default)."
+refresh_progress "${approved[0]#\#}"
 dispatch ai-scheduler.yml || true

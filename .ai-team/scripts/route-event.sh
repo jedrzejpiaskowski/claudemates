@@ -184,6 +184,7 @@ case "$event" in
     else
       set_state "$task" ai:on-hold "${TASK_STATES[@]}"
       task_status "$task" "⏸️ Pull request #$pr was closed without merging. Comment \`/retry\` to try again."
+      refresh_progress "$task"
     fi
     dispatch ai-scheduler.yml || true
     ;;

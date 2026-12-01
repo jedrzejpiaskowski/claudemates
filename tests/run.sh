@@ -92,12 +92,14 @@ expect_no_log "workflow run" "agent comments are never commands"
 
 setup approve
 issue 5 "ai:requirement,ai:planned"
+issue 11 "ai:task,ai:proposed" "<!-- ai-team:parent=5 -->"
 { task 11 OPEN "ai:task,ai:proposed" "<!-- ai-team:parent=5 -->"
   task 12 OPEN "ai:task,ai:proposed" "<!-- ai-team:parent=6 -->"; } | tasks
 bash "$S/route-event.sh" issue_comment "$(event '{action:"created", comment:{id:1, body:"/approve", user:{login:"alice", type:"User"}}, issue:{number:5, labels:[{name:"ai:requirement"}]}}')" 2>/dev/null
 expect_log "repos/o/r/issues/11/labels -f labels\[\]=ai:ready" "child task becomes ready"
 expect_no_log "issues/12/labels -f" "other requirement's task untouched"
 expect_log "workflow run ai-scheduler.yml" "scheduler started"
+grep -q 'Progress:' "$STUB_DIR/bodies.log" && ok "progress comment refreshed on approve" || fail "progress comment refreshed on approve"
 
 setup fix-comment
 issue 20 "" "" "feat: x"
