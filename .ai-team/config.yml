@@ -26,12 +26,22 @@ backlog:
   require_approval: true
   max_tasks_per_requirement: 10
 
+# Models: sonnet | opus | haiku (aliases always mean the latest version), or a full model id.
+# Empty = claude.model, and if that is empty too, the Claude Code default for your plan.
+# See "Models and token usage" in README.md.
+
+po:
+  model: sonnet
+  max_turns: 40
+
 dev:
+  model: sonnet
   # How many tasks may be in progress or in review at the same time.
   max_parallel: 1
   max_turns: 80
 
 review:
+  model: sonnet
   # true  = the Reviewer agent reviews every agent pull request before you do
   # false = pull requests go straight to you
   enabled: true
@@ -39,9 +49,6 @@ review:
   # (at most max_auto_fixes times per PR) before it reaches you.
   auto_fix: true
   max_auto_fixes: 2
-  max_turns: 40
-
-po:
   max_turns: 40
 
 deploy:
@@ -63,7 +70,7 @@ ci:
   enabled: true
 
 claude:
-  # Empty = Claude Code default model. Example: claude-opus-5-5
+  # Fallback model for roles whose own model is empty. Empty = Claude Code default.
   model: ""
   # npm version of @anthropic-ai/claude-code used in CI.
   cli_version: latest

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Fake Claude Code CLI for tests: logs its arguments to $CLAUDE_LOG and prints a result.
+printf 'claude' >>"$CLAUDE_LOG"; printf ' %q' "$@" >>"$CLAUDE_LOG"; printf '\n' >>"$CLAUDE_LOG"
+echo '{"type":"result","subtype":"success","num_turns":3,"result":"ok","usage":{"input_tokens":10,"output_tokens":5}}'

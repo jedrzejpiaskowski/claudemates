@@ -27,10 +27,14 @@ comment; wait for the limit to reset and comment `/retry`.
 
 Ways to use less:
 
+- Pick models per agent (`po.model`, `dev.model`, `review.model`): `haiku` for the Reviewer saves the most
+  with the least risk; keep `opus` for the Developer on hard projects only. See the README section
+  "Models and token usage".
 - `review.enabled: false` or `review.auto_fix: false`: fewer agent runs per task.
 - Smaller requirements and a lower `backlog.max_tasks_per_requirement`.
 - Lower `*.max_turns`. Agents stop earlier, but large tasks may fail.
-- `claude.model`: a smaller model for routine projects.
+
+Every agent run shows its model, turns and tokens in/out in the run summary (Actions tab).
 
 ## Vercel (optional)
 

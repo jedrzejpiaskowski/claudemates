@@ -55,8 +55,10 @@ fi
 
 args=(-p "$prompt" --max-turns "$turns" --permission-mode acceptEdits
       --allowedTools "$allowed" --disallowedTools "$disallowed" --output-format json)
-model="$(cfg claude.model)"
+# Per-role model (po.model, dev.model, review.model), falling back to claude.model.
+model="$(cfg "$role.model" "$(cfg claude.model)")"
 [[ -n "$model" ]] && args+=(--model "$model")
+log "running $agent ($mode) with model: ${model:-Claude Code default}, max turns: $turns"
 
 run_log="$AI_TEAM_OUT/$role-run.json"
 set +e
@@ -66,8 +68,10 @@ set -e
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
-    echo "### $agent ($mode)"
-    jq -r '"Turns: \(.num_turns // "?") · result: \(.subtype // "?")\n\n\(.result // "")"' "$run_log" 2>/dev/null \
+    echo "### $agent ($mode) · model: ${model:-default}"
+    jq -r '"Turns: \(.num_turns // "?") · result: \(.subtype // "?") · tokens in/out: \(
+      (.usage.input_tokens // 0) + (.usage.cache_read_input_tokens // 0) + (.usage.cache_creation_input_tokens // 0)
+      )/\(.usage.output_tokens // "?")\n\n\(.result // "")"' "$run_log" 2>/dev/null \
       || head -c 4000 "$run_log"
   } >>"$GITHUB_STEP_SUMMARY"
 fi

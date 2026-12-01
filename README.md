@@ -31,15 +31,16 @@ flowchart LR
 
 ## Contents
 
-1. [What you need](#1-what-you-need)
-2. [Install: new project](#2a-install-new-project)
-3. [Install: existing project](#2b-install-existing-project)
-4. [Configure your project](#3-configure-your-project)
-5. [Your first requirement, step by step](#4-your-first-requirement-step-by-step)
-6. [Command cheat sheet](#5-command-cheat-sheet)
-7. [Optional features](#6-optional-features)
-8. [Updating](#7-updating)
-9. [More documentation](#8-more-documentation)
+- 1 · [What you need](#1-what-you-need)
+- 2a · [Install: new project](#2a-install-new-project)
+- 2b · [Install: existing project](#2b-install-existing-project)
+- 3 · [Configure your project](#3-configure-your-project)
+- 4 · [Your first requirement, step by step](#4-your-first-requirement-step-by-step)
+- 5 · [Command cheat sheet](#5-command-cheat-sheet)
+- 6 · [Optional features](#6-optional-features)
+- 7 · [Models and token usage](#7-models-and-token-usage)
+- 8 · [Updating](#8-updating)
+- 9 · [More documentation](#9-more-documentation)
 
 ---
 
@@ -189,9 +190,45 @@ All switches are in `.ai-team/config.yml`. Commit and push after changing them.
 | A preview link on every PR (web apps) | `deploy.preview.enabled: true` + [preview setup](docs/ai-team/preview-deployments.md) |
 | Several tasks in parallel | `dev.max_parallel: 2` |
 | Everything local, no GitHub Actions | `ci.enabled: false`, then use the Claude Code commands |
-| A specific model | `claude.model: claude-opus-5-5` |
+| Different models per agent | see [Models and token usage](#7-models-and-token-usage) |
 
-## 7. Updating
+## 7. Models and token usage
+
+Each agent has its own model in `.ai-team/config.yml`. The defaults balance quality and usage:
+
+```yaml
+po:
+  model: sonnet     # Product Owner: planning is short; Sonnet is plenty
+dev:
+  model: sonnet     # Developer: does most of the work, so this choice matters most
+review:
+  model: sonnet     # Reviewer: reads the diff and checks acceptance criteria
+```
+
+**To change a model:** edit the value, commit and push to the default branch. The next agent run uses it.
+
+| Value | When to use it |
+|---|---|
+| `sonnet` | Default. Good quality at moderate usage |
+| `opus` | Hard tasks: complex architecture, tricky bugs, large refactors. Uses your limits fastest |
+| `haiku` | Cheapest and fastest. Fine for the Reviewer on simple projects; weaker at catching subtle bugs |
+| `""` (empty) | Use `claude.model`; if that is empty too, the Claude Code default for your plan |
+| full id, e.g. `claude-sonnet-5-5` | Pin an exact version. Aliases (`sonnet`, `opus`, `haiku`) always mean the latest |
+
+Common setups:
+
+- **Save usage:** `review.model: haiku`, or `review.enabled: false`.
+- **Hard project:** `dev.model: opus`, keep the others on `sonnet`.
+- **Same model everywhere:** empty all three role models and set `claude.model`.
+
+Other settings that limit usage: `*.max_turns` (hard cap on steps per agent run),
+`review.max_auto_fixes`, `backlog.max_tasks_per_requirement` and, most of all,
+`backlog.require_approval: true`: nothing is built before you approve it.
+
+**See what each run used:** open the run in the **Actions** tab. The summary shows the model, the number of
+turns and the tokens in/out. More in [costs and limits](docs/ai-team/costs-and-limits.md).
+
+## 8. Updating
 
 Run the installer again with `--update` in your project. It replaces the Claudemates files and keeps your
 configuration, `CLAUDE.md`, settings and toolchain:
@@ -202,7 +239,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/jedrzejpiaskowski/claudemate
 
 Review the diff, then commit and push.
 
-## 8. More documentation
+## 9. More documentation
 
 - [How the workflow works](docs/ai-team/workflow.md): labels, states, what triggers what
 - [Configuration reference](docs/ai-team/configuration.md)

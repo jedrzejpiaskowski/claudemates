@@ -243,6 +243,32 @@ bash "$S/post-review.sh" 20 "$STUB_DIR/r.json" 2>/dev/null
 expect_log "issues/20/labels -f labels\[\]=ai:awaiting-approval" "approved PR waits for the user"
 grep -q 'Ready for your review' "$STUB_DIR/bodies.log" && ok "ready comment posted" || fail "ready comment posted"
 
+# ------------------------------------------------------------------ models: run-agent
+echo "models"
+run_agent() {
+  # run_agent <role> <mode> [config-file]
+  export CLAUDE_LOG="$STUB_DIR/claude.log"; : >"$CLAUDE_LOG"
+  export AI_TEAM_CONFIG="${3:-$ROOT/.ai-team/config.yml}"
+  CLAUDE_CODE_OAUTH_TOKEN=test GH_TOKEN=secret bash "$S/run-agent.sh" "$1" "$2" ctx.md 2>/dev/null
+}
+
+setup model-default-config
+run_agent dev implement
+grep -q -- '--model sonnet' "$CLAUDE_LOG" && ok "shipped config: Developer uses sonnet" || fail "shipped config: Developer uses sonnet"
+
+setup model-per-role
+printf 'po:\n  model: opus\ndev:\n  model: ""\nclaude:\n  model: haiku\n' >"$STUB_DIR/c.yml"
+run_agent po analyze "$STUB_DIR/c.yml"
+grep -q -- '--model opus' "$CLAUDE_LOG" && ok "role model wins" || fail "role model wins"
+run_agent dev implement "$STUB_DIR/c.yml"
+grep -q -- '--model haiku' "$CLAUDE_LOG" && ok "empty role model falls back to claude.model" || fail "empty role model falls back to claude.model"
+
+setup model-none
+printf 'po:\n  max_turns: 5\n' >"$STUB_DIR/c.yml"
+run_agent po analyze "$STUB_DIR/c.yml"
+grep -q -- '--model' "$CLAUDE_LOG" && fail "no model flag when nothing is configured" || ok "no model flag when nothing is configured"
+grep -q -- '--max-turns 5' "$CLAUDE_LOG" && ok "max turns passed" || fail "max turns passed"
+
 # ------------------------------------------------------------------ summary
 echo
 echo "passed: $passed, failed: $failed"
