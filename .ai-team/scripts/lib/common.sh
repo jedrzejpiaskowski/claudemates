@@ -27,6 +27,40 @@ require_tools() {
 }
 require_tools git gh jq
 
+# GitHub's API occasionally fails transiently (5xx, or an empty body: "unexpected end of JSON input").
+# Retry calls that are safe to repeat; never retry creations or dispatches (they would duplicate),
+# and never retry 4xx answers (they are final, e.g. 404 for a non-collaborator).
+gh() {
+  local out err rc attempt
+  out="$(mktemp)"; err="$(mktemp)"
+  for attempt in 1 2 3; do
+    command gh "$@" >"$out" 2>"$err" && rc=0 || rc=$?
+    if [[ $rc -eq 0 ]]; then
+      cat "$out"; cat "$err" >&2; rm -f "$out" "$err"; return 0
+    fi
+    if [[ $attempt -eq 3 ]] || ! _gh_retryable "$err" "$@"; then
+      cat "$out"; cat "$err" >&2; rm -f "$out" "$err"; return "$rc"
+    fi
+    echo "[ai-team] WARNING: gh $1 ${2:-} failed (attempt $attempt): $(head -c 200 "$err"); retrying" >&2
+    sleep $((attempt * 3))
+  done
+}
+
+_gh_retryable() {
+  local err_file="$1"; shift
+  local args=" $* "
+  grep -qE 'HTTP 4[0-9]{2}' "$err_file" && return 1
+  case "$args" in
+    *" issue create "* | *" pr create "* | *" workflow run "*) return 1 ;;
+  esac
+  # POSTs that create comments, reviews or sub-issue links are not idempotent.
+  if [[ "$args" =~ /(comments|reviews|sub_issues)\  ]] && [[ "$args" != *" PATCH "* ]] \
+     && [[ "$args" =~ \ (-f|-F|--input)\  ]]; then
+    return 1
+  fi
+  return 0
+}
+
 # Native jq.exe on Windows (Git Bash) writes CRLF line endings; --binary keeps LF.
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*) jq() { command jq --binary "$@"; } ;;

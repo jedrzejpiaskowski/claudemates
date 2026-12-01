@@ -6,6 +6,13 @@ case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) jq() { command jq --binary "$@";
 
 printf 'gh' >>"$GH_LOG"; printf ' %q' "$@" >>"$GH_LOG"; printf '\n' >>"$GH_LOG"
 
+# STUB_FAIL_ONCE=<text>: the first call whose arguments contain <text> fails like a transient GitHub error.
+if [[ -n "${STUB_FAIL_ONCE:-}" && ! -f "$STUB_DIR/.failed-once" && " $* " == *"$STUB_FAIL_ONCE"* ]]; then
+  touch "$STUB_DIR/.failed-once"
+  echo "unexpected end of JSON input" >&2
+  exit 1
+fi
+
 # Keep copies of bodies sent from files (they are temp files that get deleted).
 prev=""
 for arg in "$@"; do

@@ -245,6 +245,21 @@ bash "$S/post-review.sh" 20 "$STUB_DIR/r.json" 2>/dev/null
 expect_log "issues/20/labels -f labels\[\]=ai:awaiting-approval" "approved PR waits for the user"
 grep -q 'Ready for your review' "$STUB_DIR/bodies.log" && ok "ready comment posted" || fail "ready comment posted"
 
+# ------------------------------------------------------------------ transient GitHub errors
+echo "retries"
+setup retry-safe
+echo '{"headRefName":"ai/11-add-login"}' >"$STUB_DIR/pr-20.json"
+STUB_FAIL_ONCE="issues/20/labels" bash "$S/mark-awaiting.sh" 20 2>/dev/null
+[[ $? -eq 0 ]] && ok "a transient failure is retried and the step succeeds" || fail "a transient failure is retried and the step succeeds"
+expect_eq "$(grep -c 'issues/20/labels' "$GH_LOG")" "2" "the failed label call ran twice"
+
+setup retry-unsafe
+issue 5 "ai:requirement,ai:analyzing"
+echo '{"status":"planned","summary":"x","tasks":[{"key":"T1","title":"Only","description":"d","acceptance_criteria":["a"]}]}' >"$STUB_DIR/po.json"
+STUB_FAIL_ONCE="issue create" bash "$S/apply-backlog.sh" 5 "$STUB_DIR/po.json" 2>/dev/null \
+  && fail "a failed issue creation stops the step" || ok "a failed issue creation stops the step"
+expect_eq "$(grep -c 'issue create' "$GH_LOG")" "1" "issue creation is never retried (no duplicates)"
+
 # ------------------------------------------------------------------ models: run-agent
 echo "models"
 run_agent() {
