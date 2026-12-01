@@ -68,7 +68,10 @@ else
   cleanup="$(mktemp -d)"
   trap 'rm -rf "$cleanup"' EXIT
   say "Downloading $AI_TEAM_REPO@$ref"
-  curl -fsSL "https://codeload.github.com/$AI_TEAM_REPO/tar.gz/$ref" | tar -xz -C "$cleanup"
+  # --retry covers transient GitHub errors (500/502/503/504); download fully before extracting.
+  curl -fsSL --retry 4 --retry-delay 3 -o "$cleanup/source.tar.gz" "https://codeload.github.com/$AI_TEAM_REPO/tar.gz/$ref" \
+    || die "could not download $AI_TEAM_REPO@$ref (check the name and ref, or try again in a minute)"
+  tar -xzf "$cleanup/source.tar.gz" -C "$cleanup" && rm -f "$cleanup/source.tar.gz"
   source_dir="$(find "$cleanup" -mindepth 1 -maxdepth 1 -type d | head -n1)"
 fi
 version="$(cat "$source_dir/.ai-team/VERSION")"

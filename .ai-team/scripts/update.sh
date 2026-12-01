@@ -22,7 +22,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 echo "[ai-team] Downloading $repo@$ref"
-curl -fsSL "https://codeload.github.com/$repo/tar.gz/$ref" | tar -xz -C "$tmp"
+# --retry covers transient GitHub errors (500/502/503/504); download fully before extracting.
+curl -fsSL --retry 4 --retry-delay 3 -o "$tmp/source.tar.gz" "https://codeload.github.com/$repo/tar.gz/$ref" \
+  || { echo "[ai-team] ERROR: could not download $repo@$ref (check the ref, or try again in a minute)" >&2; exit 1; }
+tar -xzf "$tmp/source.tar.gz" -C "$tmp" && rm -f "$tmp/source.tar.gz"
 source_dir="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1)"
 
 old="$(cat "$root/.ai-team/VERSION" 2>/dev/null || echo unknown)"
