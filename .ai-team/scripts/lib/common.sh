@@ -313,3 +313,29 @@ md_list() {
   # md_list <json-file> <jq-path-to-string-array> [prefix]
   jq -r --arg p "${3:--}" "($2 // [])[] | \"\(\$p) \(.)\"" "$1"
 }
+
+# ---------------------------------------------------------------- verbosity & delivery
+
+verbosity_of() {
+  # verbosity_of <po|dev|review>  -> brief | normal | detailed | exhaustive
+  local level
+  level="$(cfg "$1.verbosity" "$(cfg reports.verbosity normal)")"
+  case "$level" in
+    brief | normal | detailed | exhaustive) printf '%s' "$level" ;;
+    *) warn "unknown verbosity '$level' for $1 (use brief, normal, detailed or exhaustive); using normal"
+       printf 'normal' ;;
+  esac
+}
+
+verbosity_rank() {
+  case "$1" in brief) echo 0 ;; normal) echo 1 ;; detailed) echo 2 ;; *) echo 3 ;; esac
+}
+
+requirement_single_pr() {
+  # requirement_single_pr <issue-json>
+  # True when the requirement must be delivered as one task and one pull request:
+  # backlog.single_pr, the label ai:single-pr, or the checked box in the Requirement form.
+  cfg_true backlog.single_pr false && return 0
+  issue_has_label "$1" ai:single-pr && return 0
+  jq -r '.body // ""' <<<"$1" | grep -qiE '^[[:space:]]*- \[x\][[:space:]]+deliver this as a single pull request'
+}

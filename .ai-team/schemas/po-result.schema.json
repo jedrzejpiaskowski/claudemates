@@ -11,7 +11,7 @@
     },
     "summary": {
       "type": "string",
-      "description": "Markdown. Your understanding of the requirement in 2-6 sentences, including assumptions you made."
+      "description": "Markdown. Your understanding of the requirement (length per the Verbosity section of the context), including assumptions you made."
     },
     "questions": {
       "type": "array",

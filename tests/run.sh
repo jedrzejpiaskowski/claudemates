@@ -245,6 +245,52 @@ bash "$S/post-review.sh" 20 "$STUB_DIR/r.json" 2>/dev/null
 expect_log "issues/20/labels -f labels\[\]=ai:awaiting-approval" "approved PR waits for the user"
 grep -q 'Ready for your review' "$STUB_DIR/bodies.log" && ok "ready comment posted" || fail "ready comment posted"
 
+# ------------------------------------------------------------------ verbosity
+echo "verbosity"
+setup verbosity
+source "$S/lib/common.sh"
+expect_eq "$(verbosity_of dev)" "normal" "default verbosity is normal"
+printf 'reports:\n  verbosity: detailed\nreview:\n  verbosity: brief\n' >"$STUB_DIR/v.yml"
+expect_eq "$(AI_TEAM_CONFIG="$STUB_DIR/v.yml" verbosity_of dev)" "detailed" "reports.verbosity applies to all roles"
+expect_eq "$(AI_TEAM_CONFIG="$STUB_DIR/v.yml" verbosity_of review)" "brief" "role verbosity overrides the global one"
+printf 'reports:\n  verbosity: loud\n' >"$STUB_DIR/v.yml"
+expect_eq "$(AI_TEAM_CONFIG="$STUB_DIR/v.yml" verbosity_of po 2>/dev/null)" "normal" "unknown verbosity falls back to normal"
+issue 11 "ai:task,ai:in-progress" "" "Add login"
+ctx="$(bash "$S/build-context.sh" dev 11 2>/dev/null)"
+grep -q 'Verbosity: normal' "$ctx" && ok "context tells the agent its verbosity" || fail "context tells the agent its verbosity"
+
+# ------------------------------------------------------------------ single pull request
+echo "single-pr"
+write_two_task_plan() {
+  cat >"$STUB_DIR/po.json" <<'EOF'
+{"status":"planned","summary":"s","tasks":[
+ {"key":"T1","title":"Part one","description":"One.","acceptance_criteria":["a1"]},
+ {"key":"T2","title":"Part two","description":"Two.","acceptance_criteria":["a2","a3"],"depends_on":["T1","#7"]}]}
+EOF
+}
+setup single-pr
+write_two_task_plan
+issue 5 "ai:requirement,ai:single-pr,ai:analyzing" "" "[Requirement] Login page"
+bash "$S/apply-backlog.sh" 5 "$STUB_DIR/po.json" 2>/dev/null
+expect_eq "$(grep -c 'issue create' "$GH_LOG")" "1" "label ai:single-pr merges the plan into one task"
+expect_log 'Login\ page' "the task is named after the requirement"
+grep -q 'a3' "$STUB_DIR/bodies.log" && grep -q 'Part two' "$STUB_DIR/bodies.log" && ok "merged task keeps every criterion and description" || fail "merged task keeps every criterion and description"
+grep -q 'ai-team:depends=7' "$STUB_DIR/bodies.log" && ok "external dependencies are kept" || fail "external dependencies are kept"
+ctx="$(bash "$S/build-context.sh" po 5 analyze 2>/dev/null)"
+grep -q 'SINGLE PULL REQUEST' "$ctx" && ok "PO context asks for one task" || fail "PO context asks for one task"
+
+setup single-pr-checkbox
+write_two_task_plan
+issue 5 "ai:requirement,ai:analyzing" $'### Delivery\n\n- [x] Deliver this as a single pull request (one task)' "[Requirement] Login page"
+bash "$S/apply-backlog.sh" 5 "$STUB_DIR/po.json" 2>/dev/null
+expect_eq "$(grep -c 'issue create' "$GH_LOG")" "1" "the checked form box merges the plan into one task"
+
+setup single-pr-off
+write_two_task_plan
+issue 5 "ai:requirement,ai:analyzing" $'### Delivery\n\n- [ ] Deliver this as a single pull request (one task)' "[Requirement] Login page"
+bash "$S/apply-backlog.sh" 5 "$STUB_DIR/po.json" 2>/dev/null
+expect_eq "$(grep -c 'issue create' "$GH_LOG")" "2" "an unchecked box keeps the split"
+
 # ------------------------------------------------------------------ transient GitHub errors
 echo "retries"
 setup retry-safe

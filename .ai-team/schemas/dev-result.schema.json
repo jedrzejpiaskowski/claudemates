@@ -15,7 +15,7 @@
     },
     "summary": {
       "type": "string",
-      "description": "Markdown. What you did and why, 2-6 sentences, written for a non-technical reader first."
+      "description": "Markdown. What you did and why, length per the Verbosity section of the context, written for a non-technical reader first."
     },
     "changes": {
       "type": "array",

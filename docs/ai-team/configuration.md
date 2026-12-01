@@ -12,6 +12,9 @@ and quote values that contain `:` or `#`.
 | `commands.setup` / `build` / `test` / `lint` | `""` | Commands the Developer runs. Empty = detected; the PR suggests values |
 | `backlog.require_approval` | `true` | `false` = tasks are queued without `/approve` |
 | `backlog.max_tasks_per_requirement` | `10` | Upper limit of tasks per planning round |
+| `reports.verbosity` | `normal` | How much agents write: `brief`, `normal`, `detailed` or `exhaustive` (see below) |
+| `po.verbosity` / `dev.verbosity` / `review.verbosity` | `""` | Verbosity per agent. Empty = `reports.verbosity` |
+| `backlog.single_pr` | `false` | `true` = every requirement becomes one task and one pull request. Per requirement: tick the box in the form or add the label `ai:single-pr` |
 | `po.model` / `dev.model` / `review.model` | `sonnet` | Model per agent: `sonnet`, `opus`, `haiku` or a full model id. Empty = `claude.model` |
 | `dev.max_parallel` | `1` | Tasks in progress or in review at the same time |
 | `dev.max_turns` | `80` | Claude Code turn limit for the Developer |
@@ -27,6 +30,28 @@ and quote values that contain `:` or `#`.
 | `ci.enabled` | `true` | `false` = local-only mode: nothing is started in GitHub Actions |
 | `claude.model` | `""` | Fallback model for agents whose own model is empty. Empty = Claude Code default for your plan |
 | `claude.cli_version` | `latest` | npm version of `@anthropic-ai/claude-code` used in CI |
+
+## Verbosity
+
+| Level | What you get |
+|---|---|
+| `brief` | Shortest reports. The Reviewer hides the criteria table when everything is met, and the Developer skips the list of changes |
+| `normal` (default) | Short summaries, essential details only |
+| `detailed` | Full summaries, complete change lists, evidence for every criterion, up to 10 review comments |
+| `exhaustive` | Everything in `detailed` plus the reasoning: alternatives considered, risks, test plans, what was verified per review area |
+
+Verbosity changes how much is written, never what is checked. Releases before 0.3.0 behaved like `detailed`;
+set `reports.verbosity: detailed` to keep that.
+
+## Single pull request
+
+By default the Product Owner splits a requirement into several tasks (one pull request each). To get one pull request instead:
+
+- **For one requirement:** tick **Deliver this as a single pull request** in the Requirement form, or add the label `ai:single-pr`.
+- **For every requirement:** `backlog.single_pr: true`.
+
+The Product Owner then plans exactly one task. If it plans several anyway, Claudemates merges them into one.
+Large single tasks need more agent steps: consider raising `dev.max_turns`.
 
 ## Secrets
 

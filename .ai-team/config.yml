@@ -25,6 +25,10 @@ backlog:
   # false = tasks go straight to the development queue
   require_approval: true
   max_tasks_per_requirement: 10
+  # true  = every requirement becomes ONE task and ONE pull request
+  # false = the Product Owner splits it (a single requirement can still ask for one PR:
+  #         tick the checkbox in the Requirement form, or add the label ai:single-pr)
+  single_pr: false
 
 # Models: sonnet | opus | haiku (aliases always mean the latest version), or a full model id.
 # Empty = claude.model, and if that is empty too, the Claude Code default for your plan.
@@ -32,16 +36,19 @@ backlog:
 
 po:
   model: sonnet
+  verbosity: ""       # empty = reports.verbosity
   max_turns: 40
 
 dev:
   model: sonnet
+  verbosity: ""       # empty = reports.verbosity
   # How many tasks may be in progress or in review at the same time.
   max_parallel: 1
   max_turns: 80
 
 review:
   model: sonnet
+  verbosity: ""       # empty = reports.verbosity
   # true  = the Reviewer agent reviews every agent pull request before you do
   # false = pull requests go straight to you
   enabled: true
@@ -60,6 +67,9 @@ deploy:
     vercel_cli_version: latest
 
 reports:
+  # How much the agents write: brief | normal | detailed | exhaustive.
+  # Roles can override it with po.verbosity, dev.verbosity, review.verbosity.
+  verbosity: normal
   # Language of issues, task descriptions and reports written by agents.
   # Code, commit messages and code comments are always in English.
   language: English

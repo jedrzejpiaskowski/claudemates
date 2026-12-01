@@ -37,3 +37,10 @@ body:
       description: Technologies to use or avoid, deadlines, things NOT to do now.
     validations:
       required: false
+  - type: checkboxes
+    id: delivery
+    attributes:
+      label: Delivery
+      description: Leave unchecked and the Product Owner splits the work into as many tasks and pull requests as makes sense.
+      options:
+        - label: Deliver this as a single pull request (one task)

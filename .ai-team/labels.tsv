@@ -11,3 +11,4 @@ ai:in-review	5319e7	Claudemates: a pull request is open for this task
 ai:awaiting-approval	b60205	Claudemates: pull request is ready for your review
 ai:on-hold	cccccc	Claudemates: paused; comment /retry to queue it again
 ai:failed	b60205	Claudemates: an agent run failed; see the comment and use /retry
+ai:single-pr	006b75	Claudemates: deliver this requirement as one task and one pull request

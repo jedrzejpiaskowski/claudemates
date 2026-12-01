@@ -11,7 +11,7 @@
     },
     "summary": {
       "type": "string",
-      "description": "Markdown, 2-5 sentences, written for the user who will merge."
+      "description": "Markdown, length per the Verbosity section of the context, written for the user who will merge."
     },
     "risk": {
       "enum": ["low", "medium", "high"],
@@ -31,7 +31,7 @@
     },
     "comments": {
       "type": "array",
-      "description": "Max 10. Each must point at a line that is part of the diff (new-file line numbers).",
+      "description": "Max 10 (the Verbosity section may lower it). Each must point at a line that is part of the diff (new-file line numbers).",
       "items": {
         "type": "object",
         "required": ["path", "line", "body"],

@@ -125,6 +125,9 @@ Agent runs count against your Claude subscription limits. Details: [costs and li
 the goal and submit. Prefer chatting? Run `claude` in the project and type `/requirement`. The Product Owner
 interviews you and files the issue.
 
+*(Optional)* Tick **Deliver this as a single pull request** if you do not want the work split into several tasks.
+The Product Owner then plans exactly one task, and you get one pull request.
+
 **Step 2: Answer questions, if any.** Within a minute or two the Product Owner replies on the issue. If something
 is unclear, it asks up to 5 questions, each with a proposed default. Reply in a normal comment
 (*"defaults are fine"* works). It re-plans automatically.
@@ -191,6 +194,9 @@ All switches are in `.ai-team/config.yml`. Commit and push after changing them.
 | Several tasks in parallel | `dev.max_parallel: 2` |
 | Everything local, no GitHub Actions | `ci.enabled: false`, then use the Claude Code commands |
 | Different models per agent | see [Models and token usage](#7-models-and-token-usage) |
+| Shorter or longer agent reports | `reports.verbosity: brief` | `normal` | `detailed` | `exhaustive` (per role: `po.verbosity`, `dev.verbosity`, `review.verbosity`) |
+| One requirement = one pull request, always | `backlog.single_pr: true` |
+| One pull request for a single requirement | tick **Deliver this as a single pull request** in the Requirement form (or add the label `ai:single-pr`) |
 
 ## 7. Models and token usage
 

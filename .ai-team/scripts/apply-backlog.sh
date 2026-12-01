@@ -36,6 +36,26 @@ if cfg_true backlog.require_approval true; then
 else
   task_state="ai:ready"
 fi
+# One pull request requested: enforce it even if the agent split the work anyway.
+if requirement_single_pr "$(issue_json "$req")" && [[ "$(jq '(.tasks // []) | length' "$result")" -gt 1 ]]; then
+  warn "single pull request requested: merging $(jq '.tasks | length' "$result") tasks into one"
+  req_title="$(jq -r .title <<<"$(issue_json "$req")" | sed -E 's/^[Requirement][[:space:]]*//' | cut -c1-70)"
+  merged="$(mktemp)"
+  jq --arg title "$req_title" '.tasks = [{
+      key: .tasks[0].key,
+      title: (if $title == "" then .tasks[0].title else $title end),
+      type: (.tasks[0].type // "feature"),
+      description: ([.tasks[] | "### " + .title + "
+
+" + .description] | join("
+
+")),
+      acceptance_criteria: [.tasks[].acceptance_criteria[]],
+      depends_on: [.tasks[].depends_on[]? | select(test("^#?[0-9]+$"))],
+      existing_issue: .tasks[0].existing_issue
+    } | with_entries(select(.value != null and .value != []))]' "$result" >"$merged"
+  result="$merged"
+fi
 max_tasks="$(cfg backlog.max_tasks_per_requirement 10)"
 task_count="$(jq '(.tasks // []) | length' "$result")"
 [[ "$task_count" -gt 0 ]] || die "PO result has status planned but no tasks"

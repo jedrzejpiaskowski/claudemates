@@ -59,7 +59,7 @@ push_branch
   echo "## Summary"
   echo
   jq -r .summary "$result"
-  if jq -e '(.changes // []) | length > 0' "$result" >/dev/null; then
+  if [[ "$(verbosity_rank "$(verbosity_of dev)")" -ge 1 ]] && jq -e '(.changes // []) | length > 0' "$result" >/dev/null; then
     echo
     echo "## Changes"
     echo

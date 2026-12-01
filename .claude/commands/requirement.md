@@ -21,6 +21,9 @@ The user wants to file a new requirement. Their starting point: $ARGUMENTS
    ### Constraints and out of scope
    ```
 
+   Also ask whether this should be delivered as **a single pull request** (default: no, the Product Owner
+   decides how to split it). If yes, add `--label ai:single-pr` to the command below.
+
 4. After the user confirms, write the body to `.ai-team/out/requirement.md` and create the issue:
 
    ```bash

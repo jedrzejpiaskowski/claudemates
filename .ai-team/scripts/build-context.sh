@@ -49,6 +49,30 @@ config_block() {
 EOF
 }
 
+verbosity_block() {
+  # verbosity_block <po|dev|review>  -> how long the agent's text should be
+  local level
+  level="$(verbosity_of "$1")"
+  section "Verbosity: $level"
+  printf 'These limits set how much you write. They never remove a required field, and they never lower the quality of the work itself.
+
+'
+  case "$1:$level" in
+    po:brief)       echo "- `summary`: max 2 sentences. Task descriptions: max 5 lines. 2-4 essential acceptance criteria per task. `notes_for_user` only when the user must decide something." ;;
+    po:normal)      echo "- `summary`: 2-4 sentences, including your assumptions. Task descriptions: what and why plus the key files. 3-6 acceptance criteria per task. `notes_for_user` only for real risks or scope decisions." ;;
+    po:detailed)    echo "- `summary`: 4-6 sentences with assumptions. Task descriptions: what, why, relevant files and technical notes. 5-8 acceptance criteria per task including edge cases. `notes_for_user`: risks, out-of-scope items, suggestions." ;;
+    po:exhaustive)  echo "- Everything in "detailed", plus: the reasoning behind the split into tasks and their order, alternatives you rejected, edge cases and a test plan per task, and what could go wrong." ;;
+    dev:brief)      echo "- `summary`: 1-2 sentences. `changes`: only non-obvious changes, max 3. Criterion `evidence`: a test name or a few words. `notes_for_user` only when the user must act or decide." ;;
+    dev:normal)     echo "- `summary`: 2-3 sentences. `changes`: max 6 lines. Criterion `evidence`: short (test name, file). `notes_for_user` only for decisions, trade-offs and manual steps." ;;
+    dev:detailed)   echo "- `summary`: 3-6 sentences. `changes`: every notable change. Criterion `evidence` says how it was verified. `notes_for_user`: trade-offs, follow-ups, manual steps." ;;
+    dev:exhaustive) echo "- Everything in "detailed", plus: the design rationale, alternatives you rejected, risks, and manual test steps for the user." ;;
+    review:brief)      echo "- `summary`: 1-2 sentences. Inline comments: only blocking ones, max 3. `manual_checks`: max 2. Criterion `evidence`: a few words." ;;
+    review:normal)     echo "- `summary`: 2-3 sentences. Inline comments: max 5, suggestions only when they clearly matter. `manual_checks`: max 3. Criterion `evidence`: short." ;;
+    review:detailed)   echo "- `summary`: 2-5 sentences. Inline comments: max 10. `manual_checks`: 1-4 steps. Criterion `evidence`: what you checked and where." ;;
+    review:exhaustive) echo "- Everything in "detailed", plus: a line per review area (acceptance criteria, correctness, tests, security, scope) saying what you verified, and your reasoning for the risk level." ;;
+  esac
+}
+
 repo_tree_block() {
   section "Repository files (first 300)"
   printf '```\n'
@@ -78,7 +102,14 @@ pr_task_number() {
     po)
       printf '\n**Mode:** %s\n' "${extra:-analyze}"
       config_block
+      verbosity_block po
       issue_block "$number" "Requirement"
+      section "Delivery"
+      if requirement_single_pr "$(issue_json "$number")"; then
+        echo "**SINGLE PULL REQUEST.** Plan exactly ONE task that delivers the whole requirement in one pull request. Do not split it. Put the full scope and every acceptance criterion in that one task."
+      else
+        echo "Split the work into as many tasks as makes sense (up to the maximum above)."
+      fi
       comments_block "$number"
       section "Existing tasks of this requirement"
       children_json "$number" | jq -r 'if length == 0 then "(none)" else .[] |
@@ -88,6 +119,7 @@ pr_task_number() {
 
     dev)
       config_block
+      verbosity_block dev
       issue_block "$number" "Task"
       comments_block "$number"
       parent="$(marker_value "$(issue_json "$number" | jq -r '.body // ""')" parent)"
@@ -99,6 +131,7 @@ pr_task_number() {
 
     fix)
       config_block
+      verbosity_block dev
       pr_block "$number"
       task="$(pr_task_number "$number")"
       [[ -n "$task" ]] && issue_block "$task" "Task"
@@ -126,6 +159,7 @@ pr_task_number() {
 
     review)
       config_block
+      verbosity_block review
       pr_block "$number"
       task="$(pr_task_number "$number")"
       [[ -n "$task" ]] && issue_block "$task" "Task (contains the acceptance criteria)"

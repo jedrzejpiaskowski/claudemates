@@ -22,7 +22,14 @@ trap 'rm -f "$body" "$payload"' EXIT
   jq -r '"Risk: **\(.risk // "unknown")**"' "$result"
   echo
   jq -r .summary "$result"
-  if jq -e '(.acceptance_criteria // []) | length > 0' "$result" >/dev/null; then
+  # At brief verbosity the table is dropped when everything is met.
+  show_criteria=true
+  if [[ "$(verbosity_rank "$(verbosity_of review)")" -eq 0 ]]      && jq -e '(.acceptance_criteria // []) | (length > 0 and all(.met))' "$result" >/dev/null; then
+    show_criteria=false
+    echo
+    echo "All acceptance criteria are met."
+  fi
+  if [[ "$show_criteria" == "true" ]] && jq -e '(.acceptance_criteria // []) | length > 0' "$result" >/dev/null; then
     echo
     echo "| | Acceptance criterion | Evidence |"
     echo "|---|---|---|"
