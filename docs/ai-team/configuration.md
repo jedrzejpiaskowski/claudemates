@@ -49,6 +49,6 @@ never overwrites that file.
 ## Agent behavior
 
 - Project knowledge for all agents: `CLAUDE.md` ("Project notes").
-- Team-wide rules: `.ai-team/team-rules.md` (managed by Claudemates; overwritten by `--update`).
-- Role definitions: `.claude/agents/*.md` (managed; to customize, edit them and skip `--update`
+- Team-wide rules: `.ai-team/team-rules.md` (managed by Claudemates; replaced by `update.sh`).
+- Role definitions: `.claude/agents/*.md` (managed; to customize, edit them and re-apply your edits after `update.sh`
   for those files, or put project-specific rules in `CLAUDE.md`).

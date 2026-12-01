@@ -57,7 +57,10 @@ target="$(cd "$(git -C "$target" rev-parse --show-toplevel)" && pwd)"
 # ------------------------------------------------------------------ 2. source
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
 cleanup=""
-if [[ -n "$script_dir" && -f "$script_dir/.ai-team/manifest.txt" ]]; then
+# Use the files next to this script, unless this is an update run from inside the project
+# itself (template checkout): then download the latest version instead.
+if [[ -n "$script_dir" && -f "$script_dir/.ai-team/manifest.txt" ]] \
+   && ! [[ "$update" == "true" && "$script_dir" == "$target" ]]; then
   source_dir="$script_dir"
 else
   [[ "$AI_TEAM_REPO" != OWNER/* ]] || die "set the Claudemates source with --from <owner/repo> or AI_TEAM_REPO"

@@ -11,7 +11,7 @@ Start with `/status` on the issue, then open the **Actions** tab and look at the
 | Agent run failed: usage limit | Subscription limit reached | Wait for the reset, then `/retry` |
 | `error_max_turns` | The task is too big for the turn limit | Raise `dev.max_turns`, or `/revise` the requirement into smaller tasks |
 | `GitHub Actions is not permitted to create or approve pull requests` | Repository setting | **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**, then `/retry` on the task |
-| `could not start ai-…yml` | Workflow file missing on the default branch, or missing `actions: write` permission | Push the workflows; re-run the installer with `--update` |
+| `could not start ai-…yml` | Workflow file missing on the default branch, or missing `actions: write` permission | Push the workflows; run `bash .ai-team/scripts/update.sh` |
 | Your own CI does not run on agent PRs | PRs created with `GITHUB_TOKEN` do not trigger workflows | Add the `AI_TEAM_TOKEN` secret ([configuration](configuration.md#secrets)) or re-run checks manually |
 | "Changes to `.github/workflows` were dropped" | `GITHUB_TOKEN` cannot push workflow files | Add `AI_TEAM_TOKEN`, or make that change yourself |
 | Inline review comments appear in the review body | The Reviewer pointed at lines outside the diff | Harmless; the comments are still there |

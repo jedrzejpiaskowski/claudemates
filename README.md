@@ -230,14 +230,20 @@ turns and the tokens in/out. More in [costs and limits](docs/ai-team/costs-and-l
 
 ## 8. Updating
 
-Run the installer again with `--update` in your project. It replaces the Claudemates files and keeps your
-configuration, `CLAUDE.md`, settings and toolchain:
+In your project, run:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/jedrzejpiaskowski/claudemates/main/install.sh) --update
+bash .ai-team/scripts/update.sh
 ```
 
-Review the diff, then commit and push.
+It downloads the latest Claudemates, replaces the Claudemates files and keeps your `.ai-team/config.yml`,
+`CLAUDE.md`, `.claude/settings.json` and toolchain. Then review the changes (`git status`), commit and push.
+
+- A specific version: `bash .ai-team/scripts/update.sh --ref v0.2.1`
+- New settings added in a release appear in the [configuration reference](docs/ai-team/configuration.md);
+  copy the ones you want into your `config.yml` (missing keys use their defaults).
+- Projects installed before 0.2.0 do not have `update.sh` yet. Update them once with:
+  `bash <(curl -fsSL https://raw.githubusercontent.com/jedrzejpiaskowski/claudemates/main/install.sh) --update`
 
 ## 9. More documentation
 
