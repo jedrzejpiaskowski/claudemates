@@ -51,8 +51,7 @@ if [[ "$status" == "blocked" || "$ahead" -eq 0 ]]; then
 fi
 
 # ------------------------------------------------------------------ pull request
-push_branch
-
+# The body is built before the push, so a malformed result never leaves a pushed branch without a PR.
 {
   echo "Closes #$task"
   echo
@@ -65,20 +64,26 @@ push_branch
     echo
     md_list "$result" '.changes'
   fi
-  if jq -e '(.acceptance_criteria // []) | length > 0' "$result" >/dev/null; then
+  if jq -e '(.acceptance_criteria // []) | type == "array" and length > 0' "$result" >/dev/null; then
     echo
     echo "## Acceptance criteria"
     echo
     echo "| | Criterion | Evidence |"
     echo "|---|---|---|"
-    jq -r '.acceptance_criteria[] | "| \(if .met then "✅" else "❌" end) | \(.criterion) | \(.evidence // "") |"' "$result"
+    jq -r '.acceptance_criteria[] | if type == "object"
+      then "| \(if .met then "✅" else "❌" end) | \(.criterion) | \(.evidence // "") |"
+      else "| | \(.) | |" end' "$result"
   fi
-  if jq -e '.tests' "$result" >/dev/null; then
+  # The schema asks for an object; a string or another shape is printed as it is.
+  if jq -e '.tests != null' "$result" >/dev/null; then
     echo
     echo "## Tests"
     echo
-    jq -r '"\(if .tests.passed then "✅ Passed" else "❌ Failing" end): \((.tests.commands // []) | map("`" + . + "`") | join(", "))"' "$result"
-    jq -r '.tests.details // empty' "$result"
+    jq -r '.tests | if type == "object" then
+        "\(if .passed then "✅ Passed" else "❌ Failing" end): \((.commands // []) | if type == "array" then map("`\(.)`") | join(", ") else tostring end)",
+        (.details // empty | tostring)
+      elif type == "string" then .
+      else tojson end' "$result"
   fi
   if jq -e '(.suggested_config // {}) | to_entries | map(select(.value != "")) | length > 0' "$result" >/dev/null; then
     echo
@@ -105,6 +110,7 @@ push_branch
   echo "🤖 Implemented by the Developer agent ($(run_url)). Comment \`/fix <what to change>\` or use **Request changes** to send it back."
 } >"$tmp"
 
+push_branch
 pr="$(gh pr list --repo "$(repo)" --head "$branch" --state open --json number -q '.[0].number // empty')"
 if [[ -n "$pr" ]]; then
   gh pr edit "$pr" --repo "$(repo)" --title "$title" --body-file "$tmp" >/dev/null

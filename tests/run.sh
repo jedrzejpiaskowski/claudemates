@@ -221,6 +221,69 @@ expect_no_log "pr create" "no PR when blocked"
 expect_log "issues/11/labels -f labels\[\]=ai:needs-input" "task waits for input"
 grep -q 'Which provider' "$STUB_DIR/bodies.log" && ok "questions posted" || fail "questions posted"
 
+dev_repo() {
+  # dev_repo <branch>: origin + clone in $STUB_DIR with one commit on main and the branch checked out
+  git init -q --bare "$STUB_DIR/origin.git"
+  git clone -q "$STUB_DIR/origin.git" "$STUB_DIR/repo" 2>/dev/null
+  (
+    cd "$STUB_DIR/repo"
+    git config user.name test; git config user.email test@example.com
+    echo "hello" >app.txt && git add -A && git commit -qm init && git branch -M main && git push -q origin main
+    git checkout -qb "$1" && echo "change" >>app.txt
+  )
+}
+
+setup finish-tests-string
+issue 11 "ai:task,ai:in-progress" "" "Add login"
+dev_repo ai/11-add-login
+cat >"$STUB_DIR/dev.json" <<'EOF'
+{"status":"done","pr_title":"feat: add login","summary":"Users can log in.","changes":"one string",
+ "tests":"Lint, typecheck, tests and build all pass.",
+ "acceptance_criteria":[{"criterion":"Can log in","met":true}]}
+EOF
+(cd "$STUB_DIR/repo" && AI_TEAM_ROOT="$STUB_DIR/repo" bash "$S/finish-task.sh" 11 "$STUB_DIR/dev.json" 2>/dev/null) \
+  && ok "tests written as a string does not stop the step" || fail "tests written as a string does not stop the step"
+expect_log "gh pr create" "the pull request is still opened"
+grep -q 'build all pass' "$STUB_DIR/bodies.log" && ok "the tests string is printed under Tests" || fail "the tests string is printed under Tests"
+grep -q '^- one string' "$STUB_DIR/bodies.log" && ok "changes written as a string become one item" || fail "changes written as a string become one item"
+
+setup finish-fix-tests-string
+dev_repo ai/11-add-login
+echo '{"headRefName":"ai/11-add-login"}' >"$STUB_DIR/pr-20.json"
+echo '{"status":"done","summary":"Fixed.","addressed":["the typo"],"tests":"All green."}' >"$STUB_DIR/dev.json"
+(cd "$STUB_DIR/repo" && AI_TEAM_ROOT="$STUB_DIR/repo" bash "$S/finish-fix.sh" 20 "$STUB_DIR/dev.json" 2>/dev/null) \
+  && ok "fix: tests written as a string does not stop the step" || fail "fix: tests written as a string does not stop the step"
+grep -q 'Tests: All green.' "$STUB_DIR/bodies.log" && ok "fix: the tests string is reported" || fail "fix: the tests string is reported"
+
+setup result-problems
+source "$S/lib/common.sh"
+schema="$ROOT/.ai-team/schemas/dev-result.schema.json"
+echo '{"status":"done","summary":"s","tests":{"commands":["make"],"passed":true}}' >"$STUB_DIR/ok.json"
+expect_eq "$(result_problems "$STUB_DIR/ok.json" "$schema")" "" "a valid result has no problems"
+echo '{"status":"finished","tests":"all pass","acceptance_criteria":[{"criterion":"c","met":"yes"}]}' >"$STUB_DIR/bad.json"
+problems="$(result_problems "$STUB_DIR/bad.json" "$schema")"
+grep -qF '`tests` must be object, found string' <<<"$problems" && ok "tests as a string is reported" || fail "tests as a string is reported ($problems)"
+grep -qF '`summary` is required' <<<"$problems" && ok "missing required field is reported" || fail "missing required field is reported"
+grep -qF '`status` must be one of' <<<"$problems" && ok "enum mismatch is reported" || fail "enum mismatch is reported"
+grep -qF '`acceptance_criteria[0].met` must be boolean' <<<"$problems" && ok "nested item type is reported" || fail "nested item type is reported"
+echo 'not json' >"$STUB_DIR/broken.json"
+expect_eq "$(result_problems "$STUB_DIR/broken.json" "$schema")" "the file is not valid JSON" "invalid JSON is reported"
+
+setup failure-auth
+issue 11 "ai:task,ai:in-progress" "" "Add login"
+mkdir -p "$AI_TEAM_OUT"
+echo '{"type":"result","subtype":"success","is_error":true,"result":"Failed to authenticate. API Error: 401 Invalid bearer token"}' >"$AI_TEAM_OUT/dev-run.json"
+bash "$S/report-failure.sh" 11 dev 2>/dev/null
+grep -q 'Invalid bearer token' "$STUB_DIR/bodies.log" && ok "auth error message is reported" || fail "auth error message is reported"
+grep -qF '`success`' "$STUB_DIR/bodies.log" && fail "no 'Reason: success'" || ok "no 'Reason: success'"
+
+setup failure-fix-run-log
+echo '{"headRefName":"ai/11-add-login"}' >"$STUB_DIR/pr-20.json"
+mkdir -p "$AI_TEAM_OUT"
+echo '{"type":"result","subtype":"error_max_turns","is_error":false}' >"$AI_TEAM_OUT/dev-run.json"
+bash "$S/report-failure.sh" 20 fix 2>/dev/null
+grep -qF '`error_max_turns`' "$STUB_DIR/bodies.log" && ok "fix mode reads the Developer run log" || fail "fix mode reads the Developer run log"
+
 # ------------------------------------------------------------------ reviewer: post-review
 echo "reviewer"
 setup review-request-changes
@@ -256,8 +319,13 @@ expect_eq "$(AI_TEAM_CONFIG="$STUB_DIR/v.yml" verbosity_of review)" "brief" "rol
 printf 'reports:\n  verbosity: loud\n' >"$STUB_DIR/v.yml"
 expect_eq "$(AI_TEAM_CONFIG="$STUB_DIR/v.yml" verbosity_of po 2>/dev/null)" "normal" "unknown verbosity falls back to normal"
 issue 11 "ai:task,ai:in-progress" "" "Add login"
-ctx="$(bash "$S/build-context.sh" dev 11 2>/dev/null)"
+ctx="$(bash "$S/build-context.sh" dev 11 2>"$STUB_DIR/ctx.err")"
 grep -q 'Verbosity: normal' "$ctx" && ok "context tells the agent its verbosity" || fail "context tells the agent its verbosity"
+grep -qF -- '- `summary`: 2-3 sentences' "$ctx" && ok "field names are kept in the verbosity text" || fail "field names are kept in the verbosity text"
+grep -q 'command not found' "$STUB_DIR/ctx.err" && fail "verbosity text runs no commands" || ok "verbosity text runs no commands"
+printf 'dev:\n  verbosity: exhaustive\n' >"$STUB_DIR/v.yml"
+ctx="$(AI_TEAM_CONFIG="$STUB_DIR/v.yml" bash "$S/build-context.sh" dev 11 2>/dev/null)"
+grep -qF 'Everything in "detailed"' "$ctx" && ok "quotes in the verbosity text are kept" || fail "quotes in the verbosity text are kept"
 
 # ------------------------------------------------------------------ single pull request
 echo "single-pr"
@@ -334,6 +402,19 @@ printf 'po:\n  max_turns: 5\n' >"$STUB_DIR/c.yml"
 run_agent po analyze "$STUB_DIR/c.yml"
 grep -q -- '--model' "$CLAUDE_LOG" && fail "no model flag when nothing is configured" || ok "no model flag when nothing is configured"
 grep -q -- '--max-turns 5' "$CLAUDE_LOG" && ok "max turns passed" || fail "max turns passed"
+
+setup schema-fix-round
+mkdir -p "$STUB_DIR/root/.ai-team" && cp -r "$ROOT/.ai-team/schemas" "$STUB_DIR/root/.ai-team/"
+export STUB_CLAUDE_WRITE="$STUB_DIR/root/.ai-team/out/dev-result.json"
+export STUB_CLAUDE_RESULT='{"status":"done","summary":"s","tests":"all pass"}'
+AI_TEAM_ROOT="$STUB_DIR/root" run_agent dev implement
+expect_eq "$(grep -c '^claude' "$CLAUDE_LOG")" "2" "a malformed result gets one correction round"
+grep -q -- '--resume sess-1' "$CLAUDE_LOG" && ok "the correction resumes the agent's session" || fail "the correction resumes the agent's session"
+grep -qF 'must be object, found string' "$CLAUDE_LOG" && ok "the agent is told what is wrong" || fail "the agent is told what is wrong"
+export STUB_CLAUDE_RESULT='{"status":"done","summary":"s","tests":{"passed":true}}'
+AI_TEAM_ROOT="$STUB_DIR/root" run_agent dev implement
+expect_eq "$(grep -c '^claude' "$CLAUDE_LOG")" "1" "a valid result needs no correction round"
+unset STUB_CLAUDE_WRITE STUB_CLAUDE_RESULT
 
 # ------------------------------------------------------------------ summary
 echo

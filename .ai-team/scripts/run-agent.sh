@@ -46,7 +46,8 @@ Follow the role definition in .claude/agents/$agent.md exactly.
 Mode: $mode
 Context file: $context
 $extra
-When you are done, write your result as JSON to $result_file, matching .ai-team/schemas/$result.schema.json."
+When you are done, write your result as JSON to $result_file, matching .ai-team/schemas/$result.schema.json.
+Before you finish, read the schema again and check that every field has its type (for example, tests is an object, not a string)."
 
 if ! command -v claude >/dev/null 2>&1; then
   log "installing Claude Code"
@@ -68,6 +69,28 @@ env -u GH_TOKEN -u GITHUB_TOKEN -u AI_TEAM_TOKEN -u ANTHROPIC_API_KEY -u ANTHROP
   claude "${args[@]}" >"$run_log"
 code=$?
 set -e
+
+# One correction round when the result file does not match its schema, while the agent's session
+# still has the context to fix it. The finish scripts tolerate common mistakes, but not every one.
+problems=""
+if [[ "$code" -eq 0 && -s "$AI_TEAM_ROOT/$result_file" ]]; then
+  problems="$(result_problems "$AI_TEAM_ROOT/$result_file" "$AI_TEAM_ROOT/.ai-team/schemas/$result.schema.json" | head -n 20)"
+fi
+session="$(jq -r '.session_id // empty' "$run_log" 2>/dev/null || true)"
+if [[ -n "$problems" && -n "$session" ]]; then
+  log "result file does not match its schema, asking the agent to correct it:"$'\n'"$problems"
+  fix_args=(-p "Your result file $result_file does not match .ai-team/schemas/$result.schema.json:
+$problems
+Rewrite only $result_file so that it matches the schema. Keep its content; change only the shape. Do not change any other file."
+            --resume "$session" --max-turns 5 --permission-mode acceptEdits
+            --allowedTools "Read,Write,Edit" --disallowedTools "$disallowed" --output-format json)
+  [[ -n "$model" ]] && fix_args+=(--model "$model")
+  env -u GH_TOKEN -u GITHUB_TOKEN -u AI_TEAM_TOKEN -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN \
+    claude "${fix_args[@]}" >"$AI_TEAM_OUT/$role-schema-fix-run.json" \
+    || log "the correction round failed; the finish script will use the result as it is"
+elif [[ -n "$problems" ]]; then
+  log "result file does not match its schema (no session to resume):"$'\n'"$problems"
+fi
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {

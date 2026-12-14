@@ -58,18 +58,18 @@ verbosity_block() {
 
 '
   case "$1:$level" in
-    po:brief)       echo "- `summary`: max 2 sentences. Task descriptions: max 5 lines. 2-4 essential acceptance criteria per task. `notes_for_user` only when the user must decide something." ;;
-    po:normal)      echo "- `summary`: 2-4 sentences, including your assumptions. Task descriptions: what and why plus the key files. 3-6 acceptance criteria per task. `notes_for_user` only for real risks or scope decisions." ;;
-    po:detailed)    echo "- `summary`: 4-6 sentences with assumptions. Task descriptions: what, why, relevant files and technical notes. 5-8 acceptance criteria per task including edge cases. `notes_for_user`: risks, out-of-scope items, suggestions." ;;
-    po:exhaustive)  echo "- Everything in "detailed", plus: the reasoning behind the split into tasks and their order, alternatives you rejected, edge cases and a test plan per task, and what could go wrong." ;;
-    dev:brief)      echo "- `summary`: 1-2 sentences. `changes`: only non-obvious changes, max 3. Criterion `evidence`: a test name or a few words. `notes_for_user` only when the user must act or decide." ;;
-    dev:normal)     echo "- `summary`: 2-3 sentences. `changes`: max 6 lines. Criterion `evidence`: short (test name, file). `notes_for_user` only for decisions, trade-offs and manual steps." ;;
-    dev:detailed)   echo "- `summary`: 3-6 sentences. `changes`: every notable change. Criterion `evidence` says how it was verified. `notes_for_user`: trade-offs, follow-ups, manual steps." ;;
-    dev:exhaustive) echo "- Everything in "detailed", plus: the design rationale, alternatives you rejected, risks, and manual test steps for the user." ;;
-    review:brief)      echo "- `summary`: 1-2 sentences. Inline comments: only blocking ones, max 3. `manual_checks`: max 2. Criterion `evidence`: a few words." ;;
-    review:normal)     echo "- `summary`: 2-3 sentences. Inline comments: max 5, suggestions only when they clearly matter. `manual_checks`: max 3. Criterion `evidence`: short." ;;
-    review:detailed)   echo "- `summary`: 2-5 sentences. Inline comments: max 10. `manual_checks`: 1-4 steps. Criterion `evidence`: what you checked and where." ;;
-    review:exhaustive) echo "- Everything in "detailed", plus: a line per review area (acceptance criteria, correctness, tests, security, scope) saying what you verified, and your reasoning for the risk level." ;;
+    po:brief)       echo '- `summary`: max 2 sentences. Task descriptions: max 5 lines. 2-4 essential acceptance criteria per task. `notes_for_user` only when the user must decide something.' ;;
+    po:normal)      echo '- `summary`: 2-4 sentences, including your assumptions. Task descriptions: what and why plus the key files. 3-6 acceptance criteria per task. `notes_for_user` only for real risks or scope decisions.' ;;
+    po:detailed)    echo '- `summary`: 4-6 sentences with assumptions. Task descriptions: what, why, relevant files and technical notes. 5-8 acceptance criteria per task including edge cases. `notes_for_user`: risks, out-of-scope items, suggestions.' ;;
+    po:exhaustive)  echo '- Everything in "detailed", plus: the reasoning behind the split into tasks and their order, alternatives you rejected, edge cases and a test plan per task, and what could go wrong.' ;;
+    dev:brief)      echo '- `summary`: 1-2 sentences. `changes`: only non-obvious changes, max 3. Criterion `evidence`: a test name or a few words. `notes_for_user` only when the user must act or decide.' ;;
+    dev:normal)     echo '- `summary`: 2-3 sentences. `changes`: max 6 lines. Criterion `evidence`: short (test name, file). `notes_for_user` only for decisions, trade-offs and manual steps.' ;;
+    dev:detailed)   echo '- `summary`: 3-6 sentences. `changes`: every notable change. Criterion `evidence` says how it was verified. `notes_for_user`: trade-offs, follow-ups, manual steps.' ;;
+    dev:exhaustive) echo '- Everything in "detailed", plus: the design rationale, alternatives you rejected, risks, and manual test steps for the user.' ;;
+    review:brief)      echo '- `summary`: 1-2 sentences. Inline comments: only blocking ones, max 3. `manual_checks`: max 2. Criterion `evidence`: a few words.' ;;
+    review:normal)     echo '- `summary`: 2-3 sentences. Inline comments: max 5, suggestions only when they clearly matter. `manual_checks`: max 3. Criterion `evidence`: short.' ;;
+    review:detailed)   echo '- `summary`: 2-5 sentences. Inline comments: max 10. `manual_checks`: 1-4 steps. Criterion `evidence`: what you checked and where.' ;;
+    review:exhaustive) echo '- Everything in "detailed", plus: a line per review area (acceptance criteria, correctness, tests, security, scope) saying what you verified, and your reasoning for the risk level.' ;;
   esac
 }
 

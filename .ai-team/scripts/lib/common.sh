@@ -311,7 +311,37 @@ require_result() {
 
 md_list() {
   # md_list <json-file> <jq-path-to-string-array> [prefix]
-  jq -r --arg p "${3:--}" "($2 // [])[] | \"\(\$p) \(.)\"" "$1"
+  # A single string instead of an array becomes one item.
+  jq -r --arg p "${3:--}" "($2 // []) | (if type == \"array\" then .[] else . end) | \"\(\$p) \(.)\"" "$1"
+}
+
+result_problems() {
+  # result_problems <json-file> <schema-file>  -> one line per mismatch, nothing when the file fits.
+  # Checks type, enum, required and items, which is all the Claudemates schemas use.
+  local file="$1" schema="$2"
+  if ! jq -e . "$file" >/dev/null 2>&1; then
+    echo "the file is not valid JSON"
+    return 0
+  fi
+  jq -r --slurpfile schema "$schema" '
+    def is($t): if $t == "integer" then type == "number" and . == floor else type == $t end;
+    def at($p; $k): if $p == "" then "\($k)" else "\($p).\($k)" end;
+    def check($s; $p):
+      if ($s.type | type) == "string" and (is($s.type) | not) then
+        "`\(if $p == "" then "(root)" else $p end)` must be \($s.type), found \(type)"
+      else
+        (if $s.enum and (. as $v | $s.enum | any(.[]; . == $v) | not) then
+           "`\($p)` must be one of \($s.enum | map(tojson) | join(", ")), found \(tojson)" else empty end),
+        (if type == "object" and $s.properties then
+           (. as $o | ($s.required // [])[] | select($o[.] == null) | "`\(at($p; .))` is required"),
+           (to_entries[] | .key as $k | select($s.properties[$k] != null)
+             | .value | check($s.properties[$k]; at($p; $k)))
+         else empty end),
+        (if type == "array" and $s.items then
+           to_entries[] | .key as $i | .value | check($s.items; "\($p)[\($i)]")
+         else empty end)
+      end;
+    check($schema[0]; "")' "$file"
 }
 
 # ---------------------------------------------------------------- verbosity & delivery

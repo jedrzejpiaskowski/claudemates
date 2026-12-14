@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 # Fake Claude Code CLI for tests: logs its arguments to $CLAUDE_LOG and prints a result.
+# STUB_CLAUDE_WRITE=<path> and STUB_CLAUDE_RESULT=<json>: write that result file on the first (non-resume) call.
 printf 'claude' >>"$CLAUDE_LOG"; printf ' %q' "$@" >>"$CLAUDE_LOG"; printf '\n' >>"$CLAUDE_LOG"
 env | grep -E '^(GH_TOKEN|GITHUB_TOKEN|ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN)=' | sed 's/=.*/=<set>/' >>"$CLAUDE_LOG" || true
-echo '{"type":"result","subtype":"success","num_turns":3,"result":"ok","usage":{"input_tokens":10,"output_tokens":5}}'
+if [[ -n "${STUB_CLAUDE_WRITE:-}" && " $* " != *" --resume "* ]]; then
+  mkdir -p "$(dirname "$STUB_CLAUDE_WRITE")"
+  printf '%s\n' "$STUB_CLAUDE_RESULT" >"$STUB_CLAUDE_WRITE"
+fi
+echo '{"type":"result","subtype":"success","session_id":"sess-1","num_turns":3,"result":"ok","usage":{"input_tokens":10,"output_tokens":5}}'

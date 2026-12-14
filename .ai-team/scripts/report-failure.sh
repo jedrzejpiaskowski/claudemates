@@ -7,9 +7,13 @@ number="${1:?number required}"
 role="${2:?role required}"
 
 reason=""
-run_file="$AI_TEAM_OUT/$role-run.json"
+message=""
+# run-agent.sh names the log after the agent role; fix mode runs the Developer.
+run_file="$AI_TEAM_OUT/${role/#fix/dev}-run.json"
 if [[ -s "$run_file" ]]; then
-  reason="$(jq -r 'select(.is_error == true or .subtype != "success") | .subtype // empty' "$run_file" 2>/dev/null || true)"
+  reason="$(jq -r 'select(.subtype != "success") | .subtype // empty' "$run_file" 2>/dev/null || true)"
+  # Auth errors come back as is_error with subtype "success"; the real message is in .result.
+  message="$(jq -r 'select(.is_error == true) | (.result // "" | tostring)[0:300]' "$run_file" 2>/dev/null || true)"
 fi
 
 case "$role" in
@@ -25,6 +29,7 @@ trap 'rm -f "$tmp"' EXIT
   echo "### ⚠️ The $who agent run failed"
   echo
   [[ -n "$reason" ]] && echo "Reason reported by Claude Code: \`$reason\`" && echo
+  [[ -n "$message" ]] && echo "Message from Claude Code:" && echo && sed 's/^/> /' <<<"$message" && echo
   echo "Logs: $(run_url)"
   echo
   echo "Common causes: missing or expired \`CLAUDE_CODE_OAUTH_TOKEN\`, subscription usage limit reached,"

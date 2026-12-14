@@ -25,11 +25,14 @@ trap 'rm -f "$tmp"' EXIT
   fi
   echo
   jq -r .summary "$result"
-  if jq -e '(.addressed // []) | length > 0' "$result" >/dev/null; then
+  if jq -e '(.addressed // []) | type == "array" and length > 0' "$result" >/dev/null; then
     echo
     echo "| Feedback | Resolution |"
     echo "|---|---|"
-    jq -r '.addressed[] | "| \(.feedback | gsub("\n"; " ")) | \(.resolution | gsub("\n"; " ")) |"' "$result"
+    jq -r 'def cell: tostring | gsub("\n"; " ");
+      .addressed[] | if type == "object"
+        then "| \(.feedback // "" | cell) | \(.resolution // "" | cell) |"
+        else "| \(cell) | |" end' "$result"
   fi
   if jq -e '(.questions // []) | length > 0' "$result" >/dev/null; then
     echo
@@ -37,9 +40,11 @@ trap 'rm -f "$tmp"' EXIT
     echo
     echo "_Answer with \`/fix <your answer>\`._"
   fi
-  if jq -e '.tests' "$result" >/dev/null; then
+  # The schema asks for an object; a string or another shape is printed as it is.
+  if jq -e '.tests != null' "$result" >/dev/null; then
     echo
-    jq -r '"Tests: \(if .tests.passed then "✅ passed" else "❌ failing" end)"' "$result"
+    jq -r '.tests | "Tests: \(if type == "object" then (if .passed then "✅ passed" else "❌ failing" end)
+      elif type == "string" then . else tojson end)"' "$result"
   fi
   [[ "$DROPPED_WORKFLOW_CHANGES" == "true" ]] && echo && echo "> ⚠️ Changes to \`.github/workflows\` were dropped (needs AI_TEAM_TOKEN)."
   [[ "$changed" == "false" ]] && echo && echo "_No files changed in this round._"
